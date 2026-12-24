@@ -1,0 +1,28 @@
+android {
+    namespace = "com.otonoj1301.ytcar.custom"
+
+    defaultConfig {
+        applicationId "com.ltdat.ytcar.custom"
+        minSdk 28
+        targetSdk 36
+        versionCode 1
+        versionName "0.1.1-custom"
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation project(":ytcar-webengine")
+    implementation libs.androidxAppcompat
+    implementation libs.androidxCore
+    implementation libs.androidMaterial
+    implementation libs.androidxMedia
+}
