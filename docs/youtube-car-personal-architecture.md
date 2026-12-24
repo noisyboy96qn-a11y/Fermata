@@ -1,145 +1,170 @@
-# YouTube Car Personal — APK analysis and architecture
+# YouTube Car Personal — phạm vi custom và kiến trúc
 
-## Scope chosen
+## Mục tiêu đã chốt
 
-- Rebuild the YouTubeCar-v17-Personal experience as a new application.
-- Keep the useful WebView runtime behavior from Fermata.
-- Support phone layouts and an automotive / wide-screen layout.
-- Keep the original Fermata application available in this repository; the custom app is a separate Gradle application module.
+Xây dựng ứng dụng Android mới dựa trên mã nguồn Fermata, giữ phần WebView engine cần thiết, tái tạo có chọn lọc cách YouTubeCar-v17-Personal xử lý gesture và media player.
 
-## Reference APK facts
+Ứng dụng có ba tab trình duyệt độc lập:
 
-Inspected file: `YoutubeCar-v17-Personal.apk`
+1. **YouTube** — tab mặc định, mở ngay khi khởi động.
+2. **VTVgo** — mở `https://tv360.vn/`? Không: tab này dùng đúng dịch vụ VTVgo tại `https://www.vtvgo.vn/`.
+3. **Google** — mở `https://www.google.com/`.
 
-| Item | Observed value |
-|---|---|
-| App label | YouTube Car |
-| Version | 0.1.1 |
-| Manifest application ID | `com.ltdat.ytcar` |
-| DEX source namespace | `com.otonoj1301.ytcar` |
-| minSdk | 28 (Android 9) |
-| targetSdk | 36 |
-| compileSdk | 37 |
-| DEX files | `classes.dex`, `classes2.dex`, `classes3.dex` |
-| Primary DEX size | 7,490,336 bytes |
-| Main activity | `com.otonoj1301.ytcar.MainActivity` |
-| Media service | `com.otonoj1301.ytcar.media.PlaybackService` |
-| Automotive activity | `com.otonoj1301.ytcar.car.YTCarActivity` |
-| Automotive service | `com.otonoj1301.ytcar.car.YTCarService` |
+Waze không thuộc phạm vi. Không có Waze map, Waze bubble, Waze Mod, speed cluster hay giao diện chia đôi dành cho bản đồ.
 
-The APK manifest declares Internet/network, microphone, audio settings, notification, foreground media playback, wake-lock and legacy storage/phone permissions. It declares a non-required microphone feature, a media-button receiver, and a foreground service with the mediaPlayback type. Its automotive service advertises the Google Play Services car projection categories.
+## Những gì lấy từ Fermata
 
-The APK contains an embedded reference image for the phone experience. It shows a vertical app rail, YouTube content in the main region, and a Waze/navigation region alongside it on a wide display. The resource tree also contains layouts for phone home, player, account, gesture settings, media-button settings, site launcher items, and car bookmark items.
+Giữ/tách phần WebView runtime, không giữ nguyên ứng dụng Fermata:
 
-## Application components discovered from DEX
+- Cấu hình WebView: JavaScript, DOM storage, cookie, media autoplay và viewport.
+- Xử lý điều hướng HTTP/HTTPS.
+- WebChromeClient cho HTML5 video fullscreen.
+- Cookie flush và các tùy chọn UA/desktop site.
+- Vòng đời WebView, khôi phục trạng thái và xử lý phím điều hướng cần thiết.
 
-| Layer | Reference classes |
-|---|---|
-| App shell | `MainActivity`, `AccountActivity`, `OpenPlayerActivity` |
-| Web / playback UI | `PlaybackWebView`, `PlayerScreen`, `PlayerLayout` |
-| Automotive | `YTCarActivity`, `YTCarService`, `CarViewRouter`, `CarTextInput` |
-| Media | `PlaybackService`, `PlayerSnapshot`, `ArtworkLoader`, `ArtworkProvider` |
-| Bookmark / state | `BookmarkStore`, `BookmarkFaviconLoader`, `ViewStateStore`, `PositionRestore` |
-| Remote controls | `MediaButtonHelper`, `MediaButtonSettingsActivity` |
-| Voice | `VoiceController`, `VoiceCommandParser`, `VoiceCuePlayer` |
-| Personalization | `GesturePreferences`, `GestureSettingsActivity`, `PlaybackPreferences` |
-| Navigation integration | `WazeBubbleView`, `WazeModClient`, `WazeOverlayPreferences` |
-| Account / policy | `AccountStore`, `ActivationClient`, `ActivationGate`, `TermsAcceptance` |
+Không mang theo các lớp gắn chặt với UI Fermata như `WebBrowserAddon`, `MainActivityDelegate`, toolbar mediator, Fermata preferences, Fermata settings và các addon không sử dụng.
 
-This is an inventory-based analysis of the APK's manifest, DEX class names, strings and packaged resources. It is not a source-level decompilation of the third-party APK. Exact method behavior and pixel-perfect parity still require runtime screenshots/tests and implementation work.
+Module được tách: `:ytcar-webengine`. Hiện có lớp `me.aap.fermata.webengine.FermataWebView`, đã loại các dependency trực tiếp tới Fermata Activity/Add-on. Đây là lớp engine đã tách và cấu hình lại, không phải bản sao nguyên trạng các file Fermata.
 
-## Fermata source findings
+## Những gì lấy từ YouTubeCar-v17-Personal
 
-The original Fermata WebView implementation is in:
+Phân tích APK đã xác nhận các class/resource dưới đây tồn tại trong DEX hoặc resource table. Đây là inventory tĩnh, không đồng nghĩa mọi hành vi đã được reverse-engineer đầy đủ.
 
-- `modules/web/src/main/java/me/aap/fermata/addon/web/FermataWebView.java`
-- `modules/web/src/main/java/me/aap/fermata/addon/web/FermataWebClient.java`
-- `modules/web/src/main/java/me/aap/fermata/addon/web/FermataChromeClient.java`
-- `modules/web/src/main/java/me/aap/fermata/addon/web/FermataJsInterface.java`
+### 1. Gesture system
 
-The original `FermataWebView` configures JavaScript, DOM/database storage, cookies, zoom, viewport behavior, user-agent selection, media autoplay and darkening. However, the class is not standalone: it directly references `WebBrowserAddon`, `MainActivityDelegate`, `FermataActivity`, Fermata preferences, toolbar mediators and app-specific keyboard handling.
+Các loại gesture có trong APK:
 
-Therefore the new `:ytcar-webengine` module extracts the browser-runtime responsibilities while removing those Fermata UI/addon dependencies. The new engine intentionally does not reuse Fermata's app-specific JavaScript bridge or toolbar code.
+- Tap một lần và tap hai lần.
+- Vuốt 1 ngón: lên, xuống, trái, phải.
+- Vuốt 2 ngón: lên, xuống, trái, phải.
+- Vuốt 3 ngón: lên, xuống, trái, phải.
 
-## New Gradle modules
+Các action ID tìm thấy:
 
-### `:ytcar-webengine`
+- `none`
+- `play_pause`
+- `back`
+- `reload`
+- `scrub`
+- `scroll_top`
+- `full_view_enter`
+- `full_view_exit`
+- `full_view_toggle`
+- `voice_search`
+- `show_sites`
+- `video_next`
+- `video_previous`
+- `bookmark_next`
+- `bookmark_previous`
+- `forward_or_next`
 
-A standalone Android library containing `me.aap.fermata.webengine.FermataWebView`.
+Các tên resource tương ứng gồm `gesture_tap_single`, `gesture_tap_double`, `gesture_swipe_1_*`, `gesture_swipe_2_*`, `gesture_swipe_3_*` và `gesture_action_*`.
 
-Responsibilities:
-- WebView settings and cookie behavior.
-- HTTPS/HTTP navigation.
-- External URI routing for standard schemes.
-- SSL error cancellation.
-- HTML5 full-screen video handling.
-- No Fermata Activity, addon, preference-store or toolbar imports.
+**Cách custom:** xây dựng GestureController và màn hình cài đặt ánh xạ gesture → action. Không mặc định gán mọi action theo phỏng đoán; cần xác minh mapping mặc định và cách xử lý xung đột gesture từ APK trước khi mô phỏng chính xác.
 
-### `:ytcar`
+### 2. Media player / playback
 
-A standalone Android application with application ID `com.ltdat.ytcar.custom` for development isolation.
+Các class được phát hiện:
 
-Responsibilities:
-- Phone navigation rail and YouTube home.
-- TV360 and VTVgo shortcuts observed in the reference APK.
-- Bookmarks stored in app preferences.
-- Wide-screen YouTube/navigation split layout.
-- Full-screen video host container.
-- Waze launch handoff (not an embedded Waze map yet).
+- `ui.PlayerScreen`
+- `ui.PlayerLayout` (có `ScrubListener`)
+- `ui.PlaybackWebView`
+- `media.PlaybackService`
+- `media.PlayerSnapshot`
+- `core.PositionRestore`
+- `ui.ViewStateStore`
+- `ui.PlaybackPreferences`
+- `mod.MediaButtonHelper`
 
-The application ID is deliberately suffixed so the development build can coexist with the reference application. To replace an existing install, change the app ID deliberately and sign with the required certificate; Android will reject an in-place update signed by a different key.
+Các điểm giao tiếp JavaScript tìm thấy trong DEX:
 
-## Planned architecture after the scaffold
+- `window.YTCarPlayer.command(...)`
+- `window.YTCarPlayer.setInput(...)`
+- `window.YTCarPlayer.setQuality(...)`
+- `window.YTCarPlayer.setFullView(...)`
+- `window.YTCarPlayer.prepareShortcut(...)`
+- `setBackground(...)` và `setHostVisible(...)`
+
+Những phát hiện này cho thấy player có lớp giao tiếp Web ↔ Android, xử lý trạng thái player, seek/scrub, quality, fullscreen, media button và phục hồi vị trí. Chưa coi đây là đặc tả đầy đủ của từng phương thức; cần kiểm thử runtime để chốt tham số và hành vi.
+
+**Cách custom:** thiết kế các lớp tương đương cho player bridge, playback controller, foreground playback service/MediaSession, snapshot/state store, position restore và media-button mapping. Ưu tiên API media HTML5/MediaSession công khai; chỉ dùng các hook cụ thể của trang YouTube khi đã kiểm thử và có fallback.
+
+### 3. Các chức năng bổ trợ được đưa vào phạm vi
+
+- Bookmark và quản lý site shortcuts.
+- Lưu/khôi phục trạng thái từng tab.
+- Điều khiển phát/dừng, tua và chuyển nội dung khi player hỗ trợ.
+- Điều khiển qua media buttons/MediaSession.
+- Cài đặt playback và gesture riêng.
+
+## Những gì loại bỏ khỏi YouTubeCar
+
+- Tất cả package/class trong nhánh `waze.*`.
+- Waze preview, bubble, overlay, speed cluster, Waze Mod client/service.
+- Bố cục web + bản đồ song song.
+- Waze permissions, intents và integration hooks.
+- Account/Activation flow của APK mẫu ở giai đoạn hiện tại; không phải phần cốt lõi của yêu cầu.
+
+## Giao diện ứng dụng mới
+
+### Ba tab cố định
+
+| Tab | URL ban đầu | Hành vi |
+|---|---|---|
+| YouTube | `https://m.youtube.com/` | Mở mặc định ngay khi khởi động |
+| VTVgo | `https://www.vtvgo.vn/` | Chỉ tải khi người dùng mở tab lần đầu |
+| Google | `https://www.google.com/` | Chỉ tải khi người dùng mở tab lần đầu |
+
+Mỗi tab sử dụng WebView riêng để giữ history và page state. CookieManager dùng chung để chia sẻ phiên đăng nhập theo chính sách cookie của WebView.
+
+Layout dùng chung cho điện thoại và màn hình rộng: thanh tab ở trên, nội dung WebView ở giữa, các thao tác trình duyệt ở dưới. Không có panel bản đồ.
+
+## Cấu trúc module hiện tại
 
 ```text
-ytcar (application)
-  ui/phone
-    MainActivity
-    NavigationRail
-    PhoneBrowserScreen
-  ui/car
-    YTCarActivity
-    CarViewRouter
-    CarTextInput
-  browser
-    PlaybackWebView
-    YouTubePageBridge
-    NavigationRules
-  media
-    PlaybackService
-    MediaSessionController
-    PlayerSnapshot
-    ArtworkProvider
-  data
-    BookmarkStore
-    ViewStateStore
-    PlaybackPreferences
-  voice
-    VoiceController
-    VoiceCommandParser
-  navigation
-    WazeOverlayController
-  |
-  +--> ytcar-webengine
-         FermataWebView
-         BrowserClient
-         FullScreenChromeClient
+Fermata/
+├── fermata/                    # App Fermata gốc, giữ để tham chiếu
+├── modules/web/                # Web addon gốc, giữ để tham chiếu
+├── ytcar/                      # App YouTube Car Personal mới
+│   └── MainActivity
+└── ytcar-webengine/             # WebView engine đã tách
+    └── FermataWebView
 ```
 
-## Implementation order
+Application ID hiện tại là `com.ltdat.ytcar.custom` để có thể cài song song với APK tham chiếu.
 
-1. Stabilize the WebView engine, navigation allow-list, full-screen video and state restoration.
-2. Implement browser tabs, YouTube player controls, saved position and bookmark management.
-3. Implement a media controller/foreground service and bridge WebView player events to a MediaSession.
-4. Implement Android Auto projection integration, media-button intents, rotary/D-pad navigation and car text input.
-5. Implement the Waze overlay only through supported integration mechanisms available on the target head unit. A normal Android app cannot embed an arbitrary third-party Activity in its own view hierarchy.
-6. Rebuild voice commands, gestures, activation/account flow and remaining settings after their reference behavior has been verified.
+## Trạng thái triển khai
 
-## Current scaffold limitations
+### Đã có trên nhánh custom
 
-- The wide-screen navigation region is currently a placeholder that launches Waze externally; it is not an embedded Waze surface.
-- Voice commands are not implemented yet.
-- MediaSession / background playback service is not implemented yet.
-- The Android Auto projection service is not registered yet; the layout is a responsive wide-screen shell, not yet a working Android Auto projection client.
-- Exact visual parity requires reference screenshots for each screen/state and device dimensions.
-- This repository has not been built in an Android SDK environment during this scaffold step.
+- App module riêng và WebView engine module riêng.
+- WebView engine không còn import Fermata Activity/Add-on.
+- Ba tab độc lập YouTube / VTVgo / Google.
+- YouTube là tab mặc định.
+- Mỗi tab giữ WebView history/state riêng.
+- Nút back/forward, bookmark, reload và desktop-site toggle.
+- Layout responsive dùng chung cho phone và màn hình rộng.
+- Waze đã được gỡ khỏi layout và strings mới.
+
+### Chưa triển khai — phần tiếp theo
+
+1. GestureController với mapping cấu hình được và màn hình Gesture Settings.
+2. YouTube player bridge và player overlay/control UI.
+3. PlaybackService + MediaSession + notification/media buttons.
+4. PlayerSnapshot, position restore và state persistence.
+5. Tái tạo các cài đặt media/gesture và luồng điều khiển cho thiết bị ô tô.
+6. Kiểm thử thật trên điện thoại và màn hình xe; điều chỉnh WebView, touch, key/rotary và fullscreen.
+
+## Ghi chú nền tảng
+
+Hỗ trợ điện thoại và thiết bị màn hình xe là mục tiêu giao diện. Android Auto projection và Android Automotive OS là hai target riêng, phải tích hợp và kiểm thử riêng nếu cần phân phối như ứng dụng car app. Không xem một layout landscape là đã hoàn thành Android Auto.
+
+## Build thử nghiệm
+
+```bash
+./gradlew :ytcar:assembleDebug
+```
+
+APK dự kiến: `ytcar/build/outputs/apk/debug/ytcar-debug.apk`.
+
+Chưa có xác nhận build thành công trong môi trường hiện tại; cần chạy lệnh trên máy có Android SDK tương thích với version catalog của repository.
