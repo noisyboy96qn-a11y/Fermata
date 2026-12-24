@@ -40,7 +40,10 @@ public final class GestureController implements View.OnTouchListener {
     private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final int touchSlop;
-    private final Runnable pendingSingleTap = () -> dispatch("tap_single");
+    private final Runnable pendingSingleTap = () -> {
+        singleTapPending = false;
+        dispatch("tap_single");
+    };
 
     private float downX;
     private float downY;
@@ -117,10 +120,7 @@ public final class GestureController implements View.OnTouchListener {
             return;
         }
         singleTapPending = true;
-        handler.postDelayed(() -> {
-            singleTapPending = false;
-            dispatch("tap_single");
-        }, DOUBLE_TAP_TIMEOUT_MS);
+        handler.postDelayed(pendingSingleTap, DOUBLE_TAP_TIMEOUT_MS);
     }
 
     private void dispatch(String gestureKey) {
