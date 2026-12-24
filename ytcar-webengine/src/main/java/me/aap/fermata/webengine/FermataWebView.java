@@ -3,7 +3,6 @@ package me.aap.fermata.webengine;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.util.AttributeSet;
@@ -23,8 +22,6 @@ import android.net.http.SslError;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.webkit.WebSettingsCompat;
-import androidx.webkit.WebViewFeature;
 
 /**
  * A small, app-independent extraction of the WebView runtime configuration used by
@@ -63,7 +60,7 @@ public class FermataWebView extends WebView {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
+        settings.setUseWideViewPort(false);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
