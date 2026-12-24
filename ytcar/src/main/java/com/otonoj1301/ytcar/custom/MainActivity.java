@@ -16,6 +16,9 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
@@ -61,6 +64,9 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
     private TextView playerToggle;
     private BroadcastReceiver playbackReceiver;
     private boolean receiverRegistered;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
 
     private final ActivityResultLauncher<Intent> voiceSearchLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -127,12 +133,19 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
         });
 
         registerPlaybackReceiver();
+        requestNotificationPermission();
+
+        if (getResources().getConfiguration().screenWidthDp >= 720) {
+            desktopMode = true;
+            for (GestureEnabledWebView browser : browsers) applyDesktopMode(browser);
+        }
 
         if (savedInstanceState != null) {
             activeTab = Math.max(0, Math.min(2, savedInstanceState.getInt("activeTab", TAB_YOUTUBE)));
             for (int i = 0; i < browsers.length; i++) {
                 Bundle state = savedInstanceState.getBundle("tabState" + i);
-                if (state != null && browsers[i].restoreState(state) != null) loaded[i] = true;
+                loaded[i] = savedInstanceState.getBoolean("tabLoaded" + i, false);
+                if (loaded[i] && state != null) browsers[i].restoreState(state);
             }
         }
 
@@ -429,6 +442,14 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
             showBookmarks();
             return true;
         });
+        menu.getMenu().add("Playback speed").setOnMenuItemClickListener(item -> {
+            showPlaybackSpeedDialog();
+            return true;
+        });
+        menu.getMenu().add("Video quality").setOnMenuItemClickListener(item -> {
+            showVideoQualityDialog();
+            return true;
+        });
         menu.getMenu().add("Reload current tab").setOnMenuItemClickListener(item -> {
             currentBrowser().reload();
             return true;
@@ -441,6 +462,30 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
                     return true;
                 });
         menu.show();
+    }
+
+    private void showPlaybackSpeedDialog() {
+        String[] labels = {"0.5×", "0.75×", "1.0×", "1.25×", "1.5×", "1.75×", "2.0×"};
+        float[] rates = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
+        new AlertDialog.Builder(this).setTitle("Playback speed")
+                .setItems(labels, (dialog, which) -> mediaControllers[activeTab].setPlaybackRate(rates[which]))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void showVideoQualityDialog() {
+        String[] labels = {"Auto", "2160p", "1440p", "1080p", "720p", "480p", "360p"};
+        String[] quality = {"auto", "hd2160", "hd1440", "hd1080", "hd720", "large", "medium"};
+        new AlertDialog.Builder(this).setTitle("Video quality")
+                .setItems(labels, (dialog, which) -> mediaControllers[activeTab].setQuality(quality[which]))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     private void applyDesktopMode(FermataWebView web) {
@@ -471,6 +516,7 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
             Bundle state = new Bundle();
             browsers[i].saveState(state);
             outState.putBundle("tabState" + i, state);
+            outState.putBoolean("tabLoaded" + i, loaded[i]);
         }
         super.onSaveInstanceState(outState);
     }
@@ -484,6 +530,7 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
         for (int i = 0; i < browsers.length; i++) {
             GestureEnabledWebView web = browsers[i];
             if (web == null) continue;
+            web.exitFullScreen();
             web.setOnPageFinishedListener(null);
             web.setGestureController(null);
             web.stopLoading();
