@@ -55,8 +55,8 @@ public final class PlaybackService extends Service {
         start(context, intent);
     }
 
-    public static void release(Context context) {
-        start(context, new Intent(context, PlaybackService.class).setAction(ACTION_STOP));
+    public static void stop(Context context) {
+        context.stopService(new Intent(context, PlaybackService.class));
     }
 
     private static void start(Context context, Intent intent) {
