@@ -25,9 +25,9 @@ tasks.register("prepareLegacyAautoSdk") {
                 def entry = archive.getEntry(entryName)
                 if (entry != null) {
                     def xml = archive.getInputStream(entry).getText("UTF-8")
-                    xml.eachMatch(/<(?:item|public)\\b[^>]*>/) { tag ->
-                        def typeMatcher = tag =~ /\\btype="([^"]+)"/
-                        def nameMatcher = tag =~ /\\bname="([^"]+)"/
+                    xml.eachMatch(/<(?:item|public)\b[^>]*>/) { tag ->
+                        def typeMatcher = tag =~ /\btype="([^"]+)"/
+                        def nameMatcher = tag =~ /\bname="([^"]+)"/
                         if (typeMatcher.find() && typeMatcher.group(1) == "id"
                                 && nameMatcher.find()) {
                             idNames.add(nameMatcher.group(1))
@@ -40,13 +40,13 @@ tasks.register("prepareLegacyAautoSdk") {
             }
 
             def validIdsXml = new StringBuilder(
-                    '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n')
+                    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n')
             idNames.each { name ->
                 validIdsXml.append('    <item type="id" name="')
                         .append(name)
-                        .append('" />\\n')
+                        .append('" />\n')
             }
-            validIdsXml.append('</resources>\\n')
+            validIdsXml.append('</resources>\n')
 
             new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(target)).withCloseable { out ->
                 def entries = archive.entries()
