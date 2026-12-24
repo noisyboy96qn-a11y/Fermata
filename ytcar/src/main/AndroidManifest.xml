@@ -26,6 +26,10 @@
             android:name=".GestureSettingsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".MediaButtonSettingsActivity"
+            android:exported="false" />
+
         <service
             android:name=".PlaybackService"
             android:exported="false"
