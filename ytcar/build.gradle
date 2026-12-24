@@ -26,5 +26,10 @@ dependencies {
     implementation libs.androidMaterial
     implementation libs.androidxMedia
     // Legacy Android Auto OEM projection API used by the reference YouTubeCar APK.
-    implementation "com.github.martoreto:aauto-sdk:v4.7"
+    implementation("com.github.martoreto:aauto-sdk:v4.7") {
+        // AndroidX core/media already provides the retained support-v4 compat classes.
+        // Avoid bundling the legacy duplicates from the original 2017 OEM SDK.
+        exclude group: "com.android.support", module: "support-compat"
+        exclude group: "com.android.support", module: "support-media-compat"
+    }
 }
