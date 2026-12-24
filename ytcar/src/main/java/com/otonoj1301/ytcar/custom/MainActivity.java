@@ -121,12 +121,13 @@ public final class MainActivity extends AppCompatActivity {
         if (tab < 0 || tab >= browsers.length) return;
         if (activeTab != tab && browsers[activeTab] != null) {
             browsers[activeTab].exitFullScreen();
-            browsers[activeTab].setVisibility(View.GONE);
         }
 
         activeTab = tab;
+        for (int i = 0; i < browsers.length; i++) {
+            browsers[i].setVisibility(i == activeTab ? View.VISIBLE : View.GONE);
+        }
         FermataWebView selected = browsers[activeTab];
-        selected.setVisibility(View.VISIBLE);
         selected.bringToFront();
 
         if (!loaded[activeTab]) {
