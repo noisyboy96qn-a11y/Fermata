@@ -28,6 +28,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private FermataWebView webView;
     private boolean desktopMode;
+    private String mobileUserAgent;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -137,15 +138,17 @@ public final class MainActivity extends AppCompatActivity {
         menu.getMenu().add(desktopMode ? "Use mobile site" : "Request desktop site")
                 .setOnMenuItemClickListener(item -> {
                     desktopMode = !desktopMode;
-                    webView.getSettings().setUseWideViewPort(desktopMode);
-                    webView.getSettings().setLoadWithOverviewMode(true);
-                    String ua = webView.getSettings().getUserAgentString();
+                    if (mobileUserAgent == null) {
+                        mobileUserAgent = webView.getSettings().getUserAgentString();
+                    }
+                    String ua = mobileUserAgent;
                     if (desktopMode) {
-                        ua = ua.replace("; wv", "").replace(" Mobile ", " ");
-                    } else {
-                        ua = WebViewUserAgent.mobile(ua);
+                        ua = ua.replaceAll("\\(Linux; Android [^)]*\\)", "(X11; Linux x86_64)")
+                                .replace(" Mobile ", " ");
                     }
                     webView.getSettings().setUserAgentString(ua);
+                    webView.getSettings().setUseWideViewPort(desktopMode);
+                    webView.getSettings().setLoadWithOverviewMode(true);
                     webView.reload();
                     return true;
                 });
@@ -189,12 +192,4 @@ public final class MainActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    private static final class WebViewUserAgent {
-        static String mobile(String userAgent) {
-            if (userAgent == null) return "";
-            if (!userAgent.contains(" Mobile ")) return userAgent;
-            return userAgent.replace(" Linux; Android ", " Linux; Android ")
-                    .replace(" Mobile ", " Mobile ");
-        }
-    }
 }
