@@ -1,3 +1,83 @@
+configurations {
+    // Resolve the AAR without its obsolete transitive support-v4 dependency graph.
+    legacyAautoSdkArchive {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+
+def patchedAautoSdk = layout.buildDirectory.file("generated/aauto-sdk/aauto-sdk-v4.7-patched.aar")
+
+tasks.register("prepareLegacyAautoSdk") {
+    inputs.files(configurations.legacyAautoSdkArchive)
+    outputs.file(patchedAautoSdk)
+
+    doLast {
+        def aar = configurations.legacyAautoSdkArchive.singleFile
+        def target = patchedAautoSdk.get().asFile
+        target.parentFile.mkdirs()
+
+        def archive = new java.util.zip.ZipFile(aar)
+        try {
+            def idNames = new LinkedHashSet<String>()
+            ["res/values/ids.xml", "res/values/public.xml"].each { entryName ->
+                def entry = archive.getEntry(entryName)
+                if (entry != null) {
+                    def xml = archive.getInputStream(entry).getText("UTF-8")
+                    xml.eachMatch(/<(?:item|public)\\b[^>]*>/) { tag ->
+                        def typeMatcher = tag =~ /\\btype="([^"]+)"/
+                        def nameMatcher = tag =~ /\\bname="([^"]+)"/
+                        if (typeMatcher.find() && typeMatcher.group(1) == "id"
+                                && nameMatcher.find()) {
+                            idNames.add(nameMatcher.group(1))
+                        }
+                    }
+                }
+            }
+            if (idNames.isEmpty()) {
+                throw new GradleException("The Android Auto SDK AAR has no reserved ID declarations")
+            }
+
+            def validIdsXml = new StringBuilder(
+                    '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n')
+            idNames.each { name ->
+                validIdsXml.append('    <item type="id" name="')
+                        .append(name)
+                        .append('" />\\n')
+            }
+            validIdsXml.append('</resources>\\n')
+
+            new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(target)).withCloseable { out ->
+                def entries = archive.entries()
+                while (entries.hasMoreElements()) {
+                    def entry = entries.nextElement()
+                    if (entry.directory) {
+                        out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                        out.closeEntry()
+                        continue
+                    }
+
+                    byte[] bytes
+                    if (entry.name == "res/values/ids.xml") {
+                        bytes = validIdsXml.toString().getBytes("UTF-8")
+                    } else {
+                        bytes = archive.getInputStream(entry).withCloseable { it.bytes }
+                    }
+
+                    def outputEntry = new java.util.zip.ZipEntry(entry.name)
+                    if (entry.time >= 0) outputEntry.time = entry.time
+                    out.putNextEntry(outputEntry)
+                    out.write(bytes)
+                    out.closeEntry()
+                }
+            }
+        } finally {
+            archive.close()
+        }
+    }
+}
+
 android {
     namespace = "com.otonoj1301.ytcar.custom"
 
@@ -19,17 +99,20 @@ android {
     }
 }
 
+tasks.named("preBuild").configure {
+    dependsOn("prepareLegacyAautoSdk")
+}
+
 dependencies {
     implementation project(":ytcar-webengine")
     implementation libs.androidxAppcompat
     implementation libs.androidxCore
     implementation libs.androidMaterial
     implementation libs.androidxMedia
-    // Legacy Android Auto OEM projection API used by the reference YouTubeCar APK.
-    implementation("com.github.martoreto:aauto-sdk:v4.7") {
-        // AndroidX core/media already provides the retained support-v4 compat classes.
-        // Avoid bundling the legacy duplicates from the original 2017 OEM SDK.
-        exclude group: "com.android.support", module: "support-compat"
-        exclude group: "com.android.support", module: "support-media-compat"
-    }
+
+    // Download only the AAR, then normalize its reserved-ID XML for current AAPT2.
+    legacyAautoSdkArchive("com.github.martoreto:aauto-sdk:v4.7@aar")
+    implementation files(patchedAautoSdk)
+
+    // AndroidX provides the support-v4 compatibility API used by the legacy SDK.
 }
