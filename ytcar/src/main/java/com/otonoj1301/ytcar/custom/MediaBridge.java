@@ -17,12 +17,12 @@ public final class MediaBridge {
 
     private final WebView webView;
     private final int tabIndex;
-    private final Listener listener;
+    private final Listener listener;\n    private volatile String currentUrl;
 
     public MediaBridge(WebView webView, int tabIndex, Listener listener) {
         this.webView = webView;
         this.tabIndex = tabIndex;
-        this.listener = listener;
+        this.listener = listener;\n        this.currentUrl = webView.getUrl();
     }
 
     @Keep
