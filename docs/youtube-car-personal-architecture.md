@@ -6,9 +6,9 @@ Xây dựng ứng dụng Android mới dựa trên mã nguồn Fermata, giữ ph
 
 Ứng dụng có ba tab trình duyệt độc lập:
 
-1. **YouTube** — tab mặc định, mở ngay khi khởi động.
-2. **VTVgo** — mở `https://tv360.vn/`? Không: tab này dùng đúng dịch vụ VTVgo tại `https://www.vtvgo.vn/`.
-3. **Google** — mở `https://www.google.com/`.
+1. **YouTube** — tab mặc định, mở ngay khi khởi động tại `https://m.youtube.com/`.
+2. **VTVgo** — `https://vtvgo.vn/`.
+3. **Google** — `https://www.google.com/`.
 
 Waze không thuộc phạm vi. Không có Waze map, Waze bubble, Waze Mod, speed cluster hay giao diện chia đôi dành cho bản đồ.
 
@@ -89,7 +89,7 @@ Những phát hiện này cho thấy player có lớp giao tiếp Web ↔ Androi
 
 **Cách custom:** thiết kế các lớp tương đương cho player bridge, playback controller, foreground playback service/MediaSession, snapshot/state store, position restore và media-button mapping. Ưu tiên API media HTML5/MediaSession công khai; chỉ dùng các hook cụ thể của trang YouTube khi đã kiểm thử và có fallback.
 
-### 3. Các chức năng bổ trợ được đưa vào phạm vi
+### 3. Chức năng bổ trợ
 
 - Bookmark và quản lý site shortcuts.
 - Lưu/khôi phục trạng thái từng tab.
@@ -107,17 +107,15 @@ Những phát hiện này cho thấy player có lớp giao tiếp Web ↔ Androi
 
 ## Giao diện ứng dụng mới
 
-### Ba tab cố định
+Layout dùng chung cho điện thoại và màn hình rộng: thanh tiêu đề, ba tab ở trên, nội dung WebView ở giữa, các thao tác trình duyệt ở dưới. Không có panel bản đồ.
 
 | Tab | URL ban đầu | Hành vi |
 |---|---|---|
 | YouTube | `https://m.youtube.com/` | Mở mặc định ngay khi khởi động |
-| VTVgo | `https://www.vtvgo.vn/` | Chỉ tải khi người dùng mở tab lần đầu |
+| VTVgo | `https://vtvgo.vn/` | Chỉ tải khi người dùng mở tab lần đầu |
 | Google | `https://www.google.com/` | Chỉ tải khi người dùng mở tab lần đầu |
 
 Mỗi tab sử dụng WebView riêng để giữ history và page state. CookieManager dùng chung để chia sẻ phiên đăng nhập theo chính sách cookie của WebView.
-
-Layout dùng chung cho điện thoại và màn hình rộng: thanh tab ở trên, nội dung WebView ở giữa, các thao tác trình duyệt ở dưới. Không có panel bản đồ.
 
 ## Cấu trúc module hiện tại
 
