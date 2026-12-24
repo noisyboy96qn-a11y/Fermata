@@ -25,7 +25,9 @@ public final class YTCarActivity extends CarActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        setTheme(R.style.AppTheme);
+        // CarActivity requires the SDK's CarAppTheme. The normal phone theme is
+        // an AppCompat theme and is not a valid theme for the projected host.
+        setTheme(R.style.AppTheme_Car);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_car_projection);
 
