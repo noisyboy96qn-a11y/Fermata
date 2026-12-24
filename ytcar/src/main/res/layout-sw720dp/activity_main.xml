@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#101116">
+
+    <LinearLayout
+        android:id="@+id/normal_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/navigation_rail"
+            android:layout_width="64dp"
+            android:layout_height="match_parent"
+            android:background="#1A1D26"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/nav_youtube"
+                style="@style/NavRailItem"
+                android:text="▶" />
+            <TextView
+                android:id="@+id/nav_tv360"
+                style="@style/NavRailItem"
+                android:text="TV" />
+            <TextView
+                android:id="@+id/nav_vtvgo"
+                style="@style/NavRailItem"
+                android:text="VTV" />
+            <TextView
+                android:id="@+id/nav_bookmarks"
+                style="@style/NavRailItem"
+                android:text="☆" />
+            <TextView
+                android:id="@+id/nav_voice"
+                style="@style/NavRailItem"
+                android:text="🎙" />
+            <View
+                android:layout_width="1dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+            <TextView
+                android:id="@+id/nav_settings"
+                style="@style/NavRailItem"
+                android:text="⋮" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/web_frame"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0.66">
+
+            <me.aap.fermata.webengine.FermataWebView
+                android:id="@+id/web_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/map_panel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0.34"
+            android:background="#E9EDF2"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/map_panel_title"
+                android:textColor="#171A22"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="@string/map_panel_message"
+                android:textColor="#454B55"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/open_waze"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/open_waze" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/fullscreen_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:visibility="gone" />
+</FrameLayout>
