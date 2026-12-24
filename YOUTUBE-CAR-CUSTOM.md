@@ -1,21 +1,22 @@
-# YouTube Car Personal custom build
+# YT Car Personal — custom Fermata
 
-The experimental application is in `:ytcar`; its isolated WebView library is `:ytcar-webengine`.
+Nhánh phát triển: `custom/youtube-car-personal`
 
-See [docs/youtube-car-personal-architecture.md](docs/youtube-car-personal-architecture.md) for the APK findings, component inventory, and implementation roadmap.
+Ứng dụng mới dùng WebView engine đã tách từ Fermata và có ba tab cố định:
+- YouTube — trang mở mặc định.
+- VTVgo.
+- Google.
 
-## Build
+Phạm vi lấy từ YouTubeCar-v17-Personal: gesture mapping, cách tổ chức player/media controls, playback service/MediaSession, bookmark và phục hồi trạng thái. **Không tích hợp Waze hoặc bất kỳ thành phần bản đồ/Waze nào.**
 
-Use the existing Gradle wrapper and an Android SDK matching the repository's compile SDK:
+Chi tiết phân tích APK, các action gesture đã tìm thấy, lớp player/media và roadmap nằm trong [docs/youtube-car-personal-architecture.md](docs/youtube-car-personal-architecture.md).
+
+## Build thử nghiệm
 
 ```bash
 ./gradlew :ytcar:assembleDebug
 ```
 
-Expected output:
+Đầu ra dự kiến: `ytcar/build/outputs/apk/debug/ytcar-debug.apk`.
 
-```text
-ytcar/build/outputs/apk/debug/ytcar-debug.apk
-```
-
-The app currently opens YouTube in a Fermata-derived WebView shell. The Waze panel, playback service, voice layer and Android Auto projection adapter are staged for subsequent implementation.
+Lưu ý: giao diện ba tab và WebView engine đã có scaffold; gesture engine, player bridge, MediaSession/background playback và tích hợp Android Auto vẫn đang trong roadmap, chưa được tuyên bố hoàn thiện.
