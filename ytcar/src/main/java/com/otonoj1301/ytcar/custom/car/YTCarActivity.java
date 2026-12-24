@@ -2,6 +2,7 @@ package com.otonoj1301.ytcar.custom.car;
 
 import android.os.Bundle;
 import android.widget.TextView;
+import android.widget.FrameLayout;
 
 import com.google.android.apps.auto.sdk.CarActivity;
 import com.otonoj1301.ytcar.custom.R;
@@ -28,8 +29,8 @@ public final class YTCarActivity extends CarActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_car_projection);
 
-        webView = findViewById(R.id.car_web_view);
-        webView.setFullScreenContainer(findViewById(R.id.car_fullscreen_container));
+        webView = (FermataWebView) findViewById(R.id.car_web_view);
+        webView.setFullScreenContainer((FrameLayout) findViewById(R.id.car_fullscreen_container));
 
         findViewById(R.id.car_tab_youtube).setOnClickListener(v -> navigateTab(0));
         findViewById(R.id.car_tab_vtvgo).setOnClickListener(v -> navigateTab(1));
@@ -55,7 +56,7 @@ public final class YTCarActivity extends CarActivity {
     private void updateTabs() {
         int[] ids = {R.id.car_tab_youtube, R.id.car_tab_vtvgo, R.id.car_tab_google};
         for (int i = 0; i < ids.length; i++) {
-            TextView tab = findViewById(ids[i]);
+            TextView tab = (TextView) findViewById(ids[i]);
             tab.setSelected(i == activeTab);
             tab.setAlpha(i == activeTab ? 1.0f : 0.62f);
         }
@@ -78,14 +79,14 @@ public final class YTCarActivity extends CarActivity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle outState) {
+    public void onSaveInstanceState(Bundle outState) {
         outState.putInt("carTab", activeTab);
         if (webView != null) outState.putString("carUrl", webView.getUrl());
         super.onSaveInstanceState(outState);
     }
 
     @Override
-    protected void onPause() {
+    public void onPause() {
         // Stop HTML media when the projected surface loses foreground focus.
         if (webView != null) {
             webView.evaluateJavascript(
@@ -95,7 +96,7 @@ public final class YTCarActivity extends CarActivity {
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         if (webView != null) {
             webView.exitFullScreen();
             webView.setFullScreenContainer(null);

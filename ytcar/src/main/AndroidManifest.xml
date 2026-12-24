@@ -25,6 +25,9 @@
         <meta-data
             android:name="com.google.android.gms.car.application.theme"
             android:resource="@style/AppTheme" />
+        <meta-data
+            android:name="com.google.android.gms.car.notification.SmallIcon"
+            android:resource="@drawable/ytcar_notification" />
 
         <activity android:name=".GestureSettingsActivity" android:exported="false" />
         <activity android:name=".MediaButtonSettingsActivity" android:exported="false" />
