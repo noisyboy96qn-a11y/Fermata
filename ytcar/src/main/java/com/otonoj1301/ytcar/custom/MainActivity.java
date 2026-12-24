@@ -13,68 +13,97 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import me.aap.fermata.webengine.FermataWebView;
 
+/**
+ * The browser shell for YT Car Personal.
+ *
+ * YouTube is the default home tab. VTVgo and Google are kept as independent WebViews
+ * so that each tab can retain its own navigation history and page state.
+ */
 public final class MainActivity extends AppCompatActivity {
     private static final String PREFS = "ytcar_personal";
     private static final String BOOKMARK_PREFIX = "bookmark:";
-    private static final String YOUTUBE_HOME = "https://m.youtube.com/";
+    private static final String[] TAB_URLS = {
+            "https://m.youtube.com/",
+            "https://tv360.vn/",
+            "https://www.google.com/"
+    };
+    private static final int TAB_YOUTUBE = 0;
+    private static final int TAB_VTVGO = 1;
+    private static final int TAB_GOOGLE = 2;
 
-    private FermataWebView webView;
-    private boolean desktopMode;
+    private final int[] webIds = {
+            R.id.web_youtube, R.id.web_vtvgo, R.id.web_google
+    };
+    private final int[] tabIds = {
+            R.id.tab_youtube, R.id.tab_vtvgo, R.id.tab_google
+    };
+
+    private final FermataWebView[] browsers = new FermataWebView[3];
+    private final boolean[] loaded = new boolean[3];
+    private int activeTab = TAB_YOUTUBE;
     private String mobileUserAgent;
+    private boolean desktopMode;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        webView = findViewById(R.id.web_view);
-        webView.setFullScreenContainer(findViewById(R.id.fullscreen_container));
-        mobileUserAgent = webView.getSettings().getUserAgentString();
-        // Car/head-unit screens usually have enough width for YouTube's wide layout.
-        if (getResources().getConfiguration().screenWidthDp >= 720) {
-            desktopMode = true;
-            applyDesktopMode();
+        for (int i = 0; i < browsers.length; i++) {
+            browsers[i] = findViewById(webIds[i]);
+            browsers[i].setFullScreenContainer(findViewById(R.id.fullscreen_container));
+            browsers[i].setVisibility(i == TAB_YOUTUBE ? View.VISIBLE : View.GONE);
         }
 
-        bindNavigation(R.id.nav_youtube, () -> navigate(YOUTUBE_HOME));
-        bindNavigation(R.id.nav_tv360, () -> navigate("https://tv360.vn/"));
-        bindNavigation(R.id.nav_vtvgo, () -> navigate("https://www.vtvgo.vn/channel/1"));
-        bindNavigation(R.id.nav_bookmarks, this::showBookmarks);
-        bindNavigation(R.id.nav_voice, () ->
-                Toast.makeText(this, "Voice command integration is planned for the next phase.",
-                        Toast.LENGTH_SHORT).show());
-        bindNavigation(R.id.nav_settings, this::showSettings);
+        bindTab(TAB_YOUTUBE);
+        bindTab(TAB_VTVGO);
+        bindTab(TAB_GOOGLE);
 
-        View bookmarkButton = findViewById(R.id.nav_bookmarks);
-        bookmarkButton.setOnLongClickListener(v -> {
-            saveCurrentBookmark();
-            return true;
+        findViewById(R.id.action_back).setOnClickListener(v -> {
+            FermataWebView web = currentBrowser();
+            if (web.canGoBack()) web.goBack();
         });
+        findViewById(R.id.action_forward).setOnClickListener(v -> {
+            FermataWebView web = currentBrowser();
+            if (web.canGoForward()) web.goForward();
+        });
+        findViewById(R.id.action_bookmark).setOnClickListener(v -> saveCurrentBookmark());
+        findViewById(R.id.action_settings).setOnClickListener(this::showSettings);
 
-        View openWaze = findViewById(R.id.open_waze);
-        if (openWaze != null) openWaze.setOnClickListener(v -> openWaze());
-
-        if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) {
-            // Keep the current tab when Android recreates the activity.
-        } else {
-            String requestedUrl = getIntent() == null || getIntent().getData() == null
-                    ? null : getIntent().getData().toString();
-            if (!webView.navigate(requestedUrl)) webView.navigate(YOUTUBE_HOME);
+        if (savedInstanceState != null) {
+            activeTab = Math.max(0, Math.min(2, savedInstanceState.getInt("activeTab", TAB_YOUTUBE)));
+            for (int i = 0; i < browsers.length; i++) {
+                Bundle state = savedInstanceState.getBundle("tabState" + i);
+                if (state != null && browsers[i].restoreState(state) != null) {
+                    loaded[i] = true;
+                }
+            }
         }
+
+        switchTab(activeTab);
+        if (!loaded[TAB_YOUTUBE]) {
+            browsers[TAB_YOUTUBE].navigate(TAB_URLS[TAB_YOUTUBE]);
+            loaded[TAB_YOUTUBE] = true;
+        }
+        updateTabAppearance();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (webView.exitFullScreen()) return;
-                if (webView.canGoBack()) {
-                    webView.goBack();
+                FermataWebView web = currentBrowser();
+                if (web.exitFullScreen()) return;
+                if (web.canGoBack()) {
+                    web.goBack();
+                    return;
+                }
+                if (activeTab != TAB_YOUTUBE) {
+                    switchTab(TAB_YOUTUBE);
                     return;
                 }
                 setEnabled(false);
@@ -83,15 +112,40 @@ public final class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void bindNavigation(int id, Runnable action) {
-        TextView item = findViewById(id);
-        if (item != null) item.setOnClickListener(v -> action.run());
+    private void bindTab(int tab) {
+        TextView view = findViewById(tabIds[tab]);
+        view.setOnClickListener(v -> switchTab(tab));
     }
 
-    private void navigate(String url) {
-        if (!webView.navigate(url)) {
-            Toast.makeText(this, "Unsupported address", Toast.LENGTH_SHORT).show();
+    private void switchTab(int tab) {
+        if (tab < 0 || tab >= browsers.length) return;
+        if (activeTab != tab && browsers[activeTab] != null) {
+            browsers[activeTab].exitFullScreen();
+            browsers[activeTab].setVisibility(View.GONE);
         }
+
+        activeTab = tab;
+        FermataWebView selected = browsers[activeTab];
+        selected.setVisibility(View.VISIBLE);
+        selected.bringToFront();
+
+        if (!loaded[activeTab]) {
+            selected.navigate(TAB_URLS[activeTab]);
+            loaded[activeTab] = true;
+        }
+        updateTabAppearance();
+    }
+
+    private void updateTabAppearance() {
+        for (int i = 0; i < tabIds.length; i++) {
+            TextView tab = findViewById(tabIds[i]);
+            tab.setAlpha(i == activeTab ? 1.0f : 0.58f);
+            tab.setSelected(i == activeTab);
+        }
+    }
+
+    private FermataWebView currentBrowser() {
+        return browsers[activeTab];
     }
 
     private SharedPreferences preferences() {
@@ -99,15 +153,16 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void saveCurrentBookmark() {
-        String url = webView.getUrl();
+        FermataWebView web = currentBrowser();
+        String url = web.getUrl();
         if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
-            Toast.makeText(this, "No page to bookmark", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Không có trang hợp lệ để lưu.", Toast.LENGTH_SHORT).show();
             return;
         }
-        String title = webView.getTitle();
+        String title = web.getTitle();
         if (title == null || title.trim().isEmpty()) title = url;
         preferences().edit().putString(BOOKMARK_PREFIX + url, title).apply();
-        Toast.makeText(this, "Bookmark saved", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.bookmark_saved, Toast.LENGTH_SHORT).show();
     }
 
     private void showBookmarks() {
@@ -115,90 +170,93 @@ public final class MainActivity extends AppCompatActivity {
         List<String> labels = new ArrayList<>();
         for (Map.Entry<String, ?> entry : preferences().getAll().entrySet()) {
             if (!entry.getKey().startsWith(BOOKMARK_PREFIX)) continue;
-            String url = entry.getKey().substring(BOOKMARK_PREFIX.length());
-            urls.add(url);
+            urls.add(entry.getKey().substring(BOOKMARK_PREFIX.length()));
             labels.add(String.valueOf(entry.getValue()));
         }
+
         if (urls.isEmpty()) {
             new AlertDialog.Builder(this)
-                    .setMessage("No bookmarks yet. Long-press the bookmark icon to save the current page.")
+                    .setMessage(R.string.bookmark_empty)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return;
         }
-        String[] items = labels.toArray(new String[0]);
+
         new AlertDialog.Builder(this)
                 .setTitle("Bookmarks")
-                .setItems(items, (dialog, which) -> navigate(urls.get(which)))
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    String url = urls.get(which);
+                    currentBrowser().navigate(url);
+                })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private void showSettings() {
-        PopupMenu menu = new PopupMenu(this, findViewById(R.id.nav_settings));
-        menu.getMenu().add("Reload page").setOnMenuItemClickListener(item -> {
-            webView.reload();
+    private void showSettings(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("Reload current tab").setOnMenuItemClickListener(item -> {
+            currentBrowser().reload();
+            return true;
+        });
+        menu.getMenu().add("Bookmarks").setOnMenuItemClickListener(item -> {
+            showBookmarks();
             return true;
         });
         menu.getMenu().add(desktopMode ? "Use mobile site" : "Request desktop site")
                 .setOnMenuItemClickListener(item -> {
                     desktopMode = !desktopMode;
-                    applyDesktopMode();
-                    webView.reload();
+                    applyDesktopMode(currentBrowser());
+                    currentBrowser().reload();
                     return true;
                 });
         menu.show();
     }
 
-    private void applyDesktopMode() {
+    private void applyDesktopMode(FermataWebView web) {
         if (mobileUserAgent == null) {
-            mobileUserAgent = webView.getSettings().getUserAgentString();
+            mobileUserAgent = web.getSettings().getUserAgentString();
         }
         String ua = mobileUserAgent;
         if (desktopMode) {
             ua = ua.replaceAll("\\(Linux; Android [^)]*\\)", "(X11; Linux x86_64)")
                     .replace(" Mobile ", " ");
         }
-        webView.getSettings().setUserAgentString(ua);
-        webView.getSettings().setUseWideViewPort(desktopMode);
-        webView.getSettings().setLoadWithOverviewMode(true);
-    }
-
-    private void openWaze() {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul"));
-        try {
-            startActivity(intent);
-        } catch (Exception e) {
-            Toast.makeText(this, "Waze is not available on this device.", Toast.LENGTH_SHORT).show();
-        }
+        web.getSettings().setUserAgentString(ua);
+        web.getSettings().setUseWideViewPort(desktopMode);
+        web.getSettings().setLoadWithOverviewMode(true);
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (intent != null && intent.getData() != null) {
-            webView.navigate(intent.getData().toString());
-        }
+        Uri data = intent == null ? null : intent.getData();
+        if (data != null) currentBrowser().navigate(data.toString());
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-        if (webView != null) webView.saveState(outState);
+        outState.putInt("activeTab", activeTab);
+        for (int i = 0; i < browsers.length; i++) {
+            Bundle state = new Bundle();
+            browsers[i].saveState(state);
+            outState.putBundle("tabState" + i, state);
+        }
         super.onSaveInstanceState(outState);
     }
 
     @Override
     protected void onDestroy() {
-        if (webView != null) {
-            webView.stopLoading();
-            webView.setFullScreenContainer(null);
-            webView.loadUrl("about:blank");
-            webView.removeAllViews();
-            webView.destroy();
-            webView = null;
+        for (int i = 0; i < browsers.length; i++) {
+            FermataWebView web = browsers[i];
+            if (web == null) continue;
+            web.stopLoading();
+            web.setFullScreenContainer(null);
+            web.loadUrl("about:blank");
+            web.removeAllViews();
+            web.destroy();
+            browsers[i] = null;
         }
         super.onDestroy();
     }
-
 }
