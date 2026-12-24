@@ -30,7 +30,7 @@ public final class MainActivity extends AppCompatActivity {
     private static final String BOOKMARK_PREFIX = "bookmark:";
     private static final String[] TAB_URLS = {
             "https://m.youtube.com/",
-            "https://tv360.vn/",
+            "https://vtvgo.vn/",
             "https://www.google.com/"
     };
     private static final int TAB_YOUTUBE = 0;
