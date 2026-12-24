@@ -37,6 +37,12 @@ public final class MainActivity extends AppCompatActivity {
 
         webView = findViewById(R.id.web_view);
         webView.setFullScreenContainer(findViewById(R.id.fullscreen_container));
+        mobileUserAgent = webView.getSettings().getUserAgentString();
+        // Car/head-unit screens usually have enough width for YouTube's wide layout.
+        if (getResources().getConfiguration().screenWidthDp >= 720) {
+            desktopMode = true;
+            applyDesktopMode();
+        }
 
         bindNavigation(R.id.nav_youtube, () -> navigate(YOUTUBE_HOME));
         bindNavigation(R.id.nav_tv360, () -> navigate("https://tv360.vn/"));
@@ -138,21 +144,25 @@ public final class MainActivity extends AppCompatActivity {
         menu.getMenu().add(desktopMode ? "Use mobile site" : "Request desktop site")
                 .setOnMenuItemClickListener(item -> {
                     desktopMode = !desktopMode;
-                    if (mobileUserAgent == null) {
-                        mobileUserAgent = webView.getSettings().getUserAgentString();
-                    }
-                    String ua = mobileUserAgent;
-                    if (desktopMode) {
-                        ua = ua.replaceAll("\\(Linux; Android [^)]*\\)", "(X11; Linux x86_64)")
-                                .replace(" Mobile ", " ");
-                    }
-                    webView.getSettings().setUserAgentString(ua);
-                    webView.getSettings().setUseWideViewPort(desktopMode);
-                    webView.getSettings().setLoadWithOverviewMode(true);
+                    applyDesktopMode();
                     webView.reload();
                     return true;
                 });
         menu.show();
+    }
+
+    private void applyDesktopMode() {
+        if (mobileUserAgent == null) {
+            mobileUserAgent = webView.getSettings().getUserAgentString();
+        }
+        String ua = mobileUserAgent;
+        if (desktopMode) {
+            ua = ua.replaceAll("\\(Linux; Android [^)]*\\)", "(X11; Linux x86_64)")
+                    .replace(" Mobile ", " ");
+        }
+        webView.getSettings().setUserAgentString(ua);
+        webView.getSettings().setUseWideViewPort(desktopMode);
+        webView.getSettings().setLoadWithOverviewMode(true);
     }
 
     private void openWaze() {
