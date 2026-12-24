@@ -26,6 +26,16 @@ public final class WebMediaController {
     public void next() { execute("next"); }
     public void previous() { execute("previous"); }
 
+    public void setPlaybackRate(float rate) {
+        if (rate < 0.25f || rate > 3.0f) return;
+        webView.evaluateJavascript("(()=>{const p=document.querySelector('#movie_player');const v=document.querySelector('video,audio');if(p&&p.setPlaybackRate)p.setPlaybackRate(" + rate + ");else if(v)v.playbackRate=" + rate + ";})()", null);
+    }
+
+    public void setQuality(String quality) {
+        if (quality == null || !quality.matches("(auto|highres|hd2160|hd1440|hd1080|hd720|large|medium|small)")) return;
+        webView.evaluateJavascript("(()=>{const q='" + quality + "';const p=document.querySelector('#movie_player');if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange(q,q);else if(p&&p.setPlaybackQuality)p.setPlaybackQuality(q);})()", null);
+    }
+
     public void execute(String command) {
         if (command == null) return;
         String js;
