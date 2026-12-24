@@ -14,7 +14,7 @@
         <LinearLayout
             android:id="@+id/app_header"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingStart="16dp"
@@ -33,7 +33,7 @@
         <LinearLayout
             android:id="@+id/tab_bar"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="50dp"
             android:orientation="horizontal"
             android:background="#20232D"
             android:paddingStart="8dp"
@@ -62,18 +62,18 @@
             android:layout_weight="1"
             android:background="#000000">
 
-            <me.aap.fermata.webengine.FermataWebView
+            <com.otonoj1301.ytcar.custom.GestureEnabledWebView
                 android:id="@+id/web_youtube"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
-            <me.aap.fermata.webengine.FermataWebView
+            <com.otonoj1301.ytcar.custom.GestureEnabledWebView
                 android:id="@+id/web_vtvgo"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:visibility="gone" />
 
-            <me.aap.fermata.webengine.FermataWebView
+            <com.otonoj1301.ytcar.custom.GestureEnabledWebView
                 android:id="@+id/web_google"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -81,9 +81,60 @@
         </FrameLayout>
 
         <LinearLayout
+            android:id="@+id/player_bar"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:background="#20232D">
+
+            <TextView
+                android:id="@+id/player_title"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="Chưa phát media"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+
+            <SeekBar
+                android:id="@+id/player_seek"
+                android:layout_width="112dp"
+                android:layout_height="wrap_content"
+                android:max="1000"
+                android:progress="0" />
+
+            <TextView
+                android:id="@+id/player_time"
+                android:layout_width="58dp"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="--:--"
+                android:textColor="#C5CAD4"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/player_toggle"
+                android:layout_width="44dp"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="▶"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/browser_controls"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
             android:orientation="horizontal"
             android:gravity="center"
             android:background="#171922">
