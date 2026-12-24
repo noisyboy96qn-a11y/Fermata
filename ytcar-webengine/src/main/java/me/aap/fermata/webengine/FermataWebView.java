@@ -16,22 +16,22 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
-
 import android.net.http.SslError;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * A small, app-independent extraction of the WebView runtime configuration used by
- * Fermata's web module. Fermata activity, addon, preference-store and toolbar dependencies
- * intentionally stay outside this library.
- *
- * This class is the browser engine only. Product navigation, media-session control and
- * automotive UI belong to the host application.
+ * App-independent extraction of the browser runtime used by Fermata.
+ * Fermata Activity, Addon, preference and toolbar dependencies are intentionally excluded.
  */
-public class FermataWebView extends WebView {\n    public interface PageFinishedListener { void onPageFinished(String url); }\n\n    private PageFinishedListener pageFinishedListener;
+public class FermataWebView extends WebView {
+    public interface PageFinishedListener {
+        void onPageFinished(String url);
+    }
+
+    private PageFinishedListener pageFinishedListener;
     private FrameLayout fullScreenContainer;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
@@ -54,8 +54,6 @@ public class FermataWebView extends WebView {\n    public interface PageFinished
     @SuppressLint("SetJavaScriptEnabled")
     private void initialize() {
         WebSettings settings = getSettings();
-
-        // These are the core browser capabilities enabled by FermataWebView.
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
@@ -68,7 +66,7 @@ public class FermataWebView extends WebView {\n    public interface PageFinished
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setSupportMultipleWindows(false);
 
-        // Do not expose local files to remote pages. YouTube and streaming sites are HTTPS.
+        // Remote content must not read arbitrary local files.
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -79,28 +77,23 @@ public class FermataWebView extends WebView {\n    public interface PageFinished
         setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         setWebViewClient(new BrowserClient());
         setWebChromeClient(new BrowserChromeClient());
-
-        // Fermata accepts third-party cookies for sites whose login flow requires them.
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true);
     }
 
-    /**
-     * The host activity supplies a full-screen overlay container. HTML5 video full-screen
-     * callbacks are routed here without depending on Fermata's ActivityDelegate.
-     */
-    public void setOnPageFinishedListener(@Nullable PageFinishedListener listener) {\n        pageFinishedListener = listener;\n    }\n\n    public void setFullScreenContainer(@Nullable FrameLayout container) {
+    public void setOnPageFinishedListener(@Nullable PageFinishedListener listener) {
+        pageFinishedListener = listener;
+    }
+
+    public void setFullScreenContainer(@Nullable FrameLayout container) {
         fullScreenContainer = container;
     }
 
-    /** Navigate only to web URLs. Custom URI schemes are handled by the WebViewClient. */
     public boolean navigate(@Nullable String url) {
         if (url == null || url.trim().isEmpty()) return false;
         Uri uri = Uri.parse(url.trim());
         String scheme = uri.getScheme();
-        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
-            return false;
-        }
+        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return false;
         loadUrl(uri.toString());
         return true;
     }
@@ -117,12 +110,11 @@ public class FermataWebView extends WebView {\n    public interface PageFinished
             return;
         }
         if (customView != null) hideCustomView();
-
         ViewParentUtils.detachFromParent(view);
         customView = view;
         customViewCallback = callback;
-        fullScreenContainer.addView(view,
-                new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        fullScreenContainer.addView(view, new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         fullScreenContainer.setVisibility(View.VISIBLE);
         setVisibility(View.GONE);
     }
@@ -132,7 +124,6 @@ public class FermataWebView extends WebView {\n    public interface PageFinished
         WebChromeClient.CustomViewCallback callback = customViewCallback;
         customView = null;
         customViewCallback = null;
-
         if (view != null && view.getParent() instanceof ViewGroup) {
             ((ViewGroup) view.getParent()).removeView(view);
         }
@@ -158,20 +149,15 @@ public class FermataWebView extends WebView {\n    public interface PageFinished
 
         private boolean routeUri(Uri uri) {
             String scheme = uri.getScheme();
-            if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
-                return false;
-            }
-
-            // Do not let unknown or privileged schemes execute inside the WebView.
-            if ("mailto".equalsIgnoreCase(scheme)
-                    || "tel".equalsIgnoreCase(scheme)
+            if ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) return false;
+            if ("mailto".equalsIgnoreCase(scheme) || "tel".equalsIgnoreCase(scheme)
                     || "geo".equalsIgnoreCase(scheme)) {
                 try {
                     Intent intent = new Intent(Intent.ACTION_VIEW, uri);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     getContext().startActivity(intent);
                 } catch (Exception ignored) {
-                    // No installed handler; keep the browser stable.
+                    // The current page stays open when no external handler is installed.
                 }
             }
             return true;
@@ -180,12 +166,13 @@ public class FermataWebView extends WebView {\n    public interface PageFinished
         @Override
         public void onPageFinished(WebView view, String url) {
             CookieManager.getInstance().flush();
+            PageFinishedListener listener = pageFinishedListener;
+            if (listener != null) listener.onPageFinished(url);
             super.onPageFinished(view, url);
         }
 
         @Override
         public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-            // Never bypass certificate errors.
             handler.cancel();
         }
     }
