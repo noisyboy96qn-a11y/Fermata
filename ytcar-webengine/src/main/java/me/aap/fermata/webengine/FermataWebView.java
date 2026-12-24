@@ -31,7 +31,7 @@ import androidx.annotation.Nullable;
  * This class is the browser engine only. Product navigation, media-session control and
  * automotive UI belong to the host application.
  */
-public class FermataWebView extends WebView {
+public class FermataWebView extends WebView {\n    public interface PageFinishedListener { void onPageFinished(String url); }\n\n    private PageFinishedListener pageFinishedListener;
     private FrameLayout fullScreenContainer;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
@@ -89,7 +89,7 @@ public class FermataWebView extends WebView {
      * The host activity supplies a full-screen overlay container. HTML5 video full-screen
      * callbacks are routed here without depending on Fermata's ActivityDelegate.
      */
-    public void setFullScreenContainer(@Nullable FrameLayout container) {
+    public void setOnPageFinishedListener(@Nullable PageFinishedListener listener) {\n        pageFinishedListener = listener;\n    }\n\n    public void setFullScreenContainer(@Nullable FrameLayout container) {
         fullScreenContainer = container;
     }
 
