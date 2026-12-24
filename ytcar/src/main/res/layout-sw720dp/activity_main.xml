@@ -1,107 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="#101116">
 
     <LinearLayout
-        android:id="@+id/app_header"
+        android:id="@+id/normal_content"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:background="#171922">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="YT Car Personal"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/tab_bar"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:orientation="horizontal"
-        android:background="#20232D"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
-
-        <TextView
-            android:id="@+id/tab_youtube"
-            style="@style/BrowserTab"
-            android:text="@string/tab_youtube" />
-
-        <TextView
-            android:id="@+id/tab_vtvgo"
-            style="@style/BrowserTab"
-            android:text="@string/tab_vtvgo" />
-
-        <TextView
-            android:id="@+id/tab_google"
-            style="@style/BrowserTab"
-            android:text="@string/tab_google" />
-    </LinearLayout>
-
-    <FrameLayout
-        android:id="@+id/web_container"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="#000000">
-
-        <me.aap.fermata.webengine.FermataWebView
-            android:id="@+id/web_youtube"
+        <LinearLayout
+            android:id="@+id/app_header"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="52dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:background="#171922">
 
-        <me.aap.fermata.webengine.FermataWebView
-            android:id="@+id/web_vtvgo"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="YT Car Personal"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tab_bar"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="gone" />
+            android:layout_height="52dp"
+            android:orientation="horizontal"
+            android:background="#20232D"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
 
-        <me.aap.fermata.webengine.FermataWebView
-            android:id="@+id/web_google"
+            <TextView
+                android:id="@+id/tab_youtube"
+                style="@style/BrowserTab"
+                android:text="@string/tab_youtube" />
+
+            <TextView
+                android:id="@+id/tab_vtvgo"
+                style="@style/BrowserTab"
+                android:text="@string/tab_vtvgo" />
+
+            <TextView
+                android:id="@+id/tab_google"
+                style="@style/BrowserTab"
+                android:text="@string/tab_google" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/web_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="gone" />
-    </FrameLayout>
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="#000000">
 
-    <LinearLayout
-        android:id="@+id/browser_controls"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:background="#171922">
+            <me.aap.fermata.webengine.FermataWebView
+                android:id="@+id/web_youtube"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
-        <TextView
-            android:id="@+id/action_back"
-            style="@style/BrowserAction"
-            android:text="‹" />
+            <me.aap.fermata.webengine.FermataWebView
+                android:id="@+id/web_vtvgo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/action_forward"
-            style="@style/BrowserAction"
-            android:text="›" />
+            <me.aap.fermata.webengine.FermataWebView
+                android:id="@+id/web_google"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+        </FrameLayout>
 
-        <TextView
-            android:id="@+id/action_bookmark"
-            style="@style/BrowserAction"
-            android:text="☆" />
+        <LinearLayout
+            android:id="@+id/browser_controls"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:background="#171922">
 
-        <TextView
-            android:id="@+id/action_settings"
-            style="@style/BrowserAction"
-            android:text="⋮" />
+            <TextView
+                android:id="@+id/action_back"
+                style="@style/BrowserAction"
+                android:text="‹" />
+
+            <TextView
+                android:id="@+id/action_forward"
+                style="@style/BrowserAction"
+                android:text="›" />
+
+            <TextView
+                android:id="@+id/action_bookmark"
+                style="@style/BrowserAction"
+                android:text="☆" />
+
+            <TextView
+                android:id="@+id/action_settings"
+                style="@style/BrowserAction"
+                android:text="⋮" />
+        </LinearLayout>
     </LinearLayout>
 
     <FrameLayout
@@ -110,4 +116,4 @@
         android:layout_height="match_parent"
         android:background="#000000"
         android:visibility="gone" />
-</LinearLayout>
+</FrameLayout>
