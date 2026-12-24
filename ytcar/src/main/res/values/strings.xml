@@ -5,4 +5,5 @@
     <string name="tab_google">Google</string>
     <string name="bookmark_saved">Đã lưu bookmark</string>
     <string name="bookmark_empty">Chưa có bookmark nào.</string>
+    <string name="car_service_name">YT Car Personal for Android Auto</string>
 </resources>

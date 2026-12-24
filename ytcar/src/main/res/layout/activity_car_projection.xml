@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/car_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#101116">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:background="#171922"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:text="YT Car Personal"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/car_tab_youtube"
+                style="@style/BrowserTab"
+                android:layout_width="100dp"
+                android:layout_height="match_parent"
+                android:text="@string/tab_youtube" />
+
+            <TextView
+                android:id="@+id/car_tab_vtvgo"
+                style="@style/BrowserTab"
+                android:layout_width="100dp"
+                android:layout_height="match_parent"
+                android:text="@string/tab_vtvgo" />
+
+            <TextView
+                android:id="@+id/car_tab_google"
+                style="@style/BrowserTab"
+                android:layout_width="100dp"
+                android:layout_height="match_parent"
+                android:text="@string/tab_google" />
+        </LinearLayout>
+
+        <me.aap.fermata.webengine.FermataWebView
+            android:id="@+id/car_web_view"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/car_fullscreen_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:visibility="gone" />
+</FrameLayout>
