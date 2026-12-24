@@ -110,10 +110,13 @@ dependencies {
     implementation libs.androidMaterial
     implementation libs.androidxMedia
 
-    // The legacy OEM projection runtime refers to android.support.v4.app.FragmentManager.
-    // Ship the matching legacy Support v4 package explicitly; do not bring in old appcompat-v7,
-    // which collides with the app's AndroidX AppCompat resources.
-    implementation "com.android.support:support-v4:27.1.1"
+    // The OEM projection runtime loads android.support.v4.app.FragmentManager.
+    // Keep the legacy Fragment module, but exclude compat/media classes already
+    // present in the AndroidX core/media artifacts used by this application.
+    implementation("com.android.support:support-fragment:27.1.1") {
+        exclude group: "com.android.support", module: "support-compat"
+        exclude group: "com.android.support", module: "support-media-compat"
+    }
 
     // Download only the AAR, then normalize its reserved-ID XML for current AAPT2.
     legacyAautoSdkArchive("com.github.martoreto:aauto-sdk:v4.7@aar")
