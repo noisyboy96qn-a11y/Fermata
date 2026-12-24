@@ -74,9 +74,10 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
                 ArrayList<String> matches = result.getData()
                         .getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
                 if (matches == null || matches.isEmpty()) return;
-                switchTab(TAB_GOOGLE);
+                switchTab(TAB_YOUTUBE);
                 String query = Uri.encode(matches.get(0));
-                browsers[TAB_GOOGLE].loadUrl("https://www.google.com/search?q=" + query);
+                browsers[TAB_YOUTUBE].loadUrl(
+                        "https://m.youtube.com/results?search_query=" + query);
             });
 
     @Override
@@ -133,7 +134,6 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
         });
 
         registerPlaybackReceiver();
-        requestNotificationPermission();
 
         if (getResources().getConfiguration().screenWidthDp >= 720) {
             desktopMode = true;
@@ -265,6 +265,7 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
             activeSnapshot = snapshot;
             snapshot.save(this);
             renderPlayerSnapshot(snapshot);
+            if (snapshot.playing) requestNotificationPermission();
             PlaybackService.update(this, snapshot);
         });
     }
@@ -527,6 +528,9 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
 
     @Override
     protected void onDestroy() {
+        if (isFinishing() && (activeSnapshot == null || !activeSnapshot.playing)) {
+            PlaybackService.stop(this);
+        }
         if (receiverRegistered && playbackReceiver != null) {
             unregisterReceiver(playbackReceiver);
             receiverRegistered = false;

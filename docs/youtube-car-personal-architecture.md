@@ -133,25 +133,28 @@ Application ID hiện tại là `com.ltdat.ytcar.custom` để có thể cài so
 
 ## Trạng thái triển khai
 
-### Đã có trên nhánh custom
+### Đã có mã nguồn trong nhánh custom
 
-- App module riêng và WebView engine module riêng.
-- WebView engine không còn import Fermata Activity/Add-on.
-- Ba tab độc lập YouTube / VTVgo / Google.
-- YouTube là tab mặc định.
-- Mỗi tab giữ WebView history/state riêng.
-- Nút back/forward, bookmark, reload và desktop-site toggle.
-- Layout responsive dùng chung cho phone và màn hình rộng.
-- Waze đã được gỡ khỏi layout và strings mới.
+- App Android độc lập `:ytcar` và thư viện WebView tách riêng `:ytcar-webengine`.
+- WebView engine không import Fermata Activity/Add-on; chặn file access, mixed content và từ chối SSL lỗi.
+- Ba tab độc lập YouTube / VTVgo / Google; YouTube mở mặc định; mỗi tab có history/state riêng.
+- Thanh mini-player với nút play/pause và thanh tua.
+- Theo dõi HTML video/audio, lấy title, currentTime, duration và trạng thái phát qua JavaScript bridge có allowlist host.
+- Lệnh player: play, pause, toggle, seek, next, previous; hỗ trợ tốc độ và lựa chọn quality qua hook YouTube khi có.
+- Lưu snapshot và khôi phục vị trí phát khi URL tương ứng tải lại.
+- Foreground PlaybackService, MediaSessionCompat, notification controls và audio focus.
+- Cấu hình gán gesture: tap đơn/kép và swipe 1/2/3 ngón theo bốn hướng.
+- Cấu hình nút media vật lý: play, pause, toggle, next/previous, fast-forward/rewind.
+- Gesture settings, media-button settings, bookmark và menu cài đặt.
+- Layout điện thoại/màn hình rộng; không có Waze integration.
 
-### Chưa triển khai — phần tiếp theo
+### Chưa thể coi là hoàn thành
 
-1. GestureController với mapping cấu hình được và màn hình Gesture Settings.
-2. YouTube player bridge và player overlay/control UI.
-3. PlaybackService + MediaSession + notification/media buttons.
-4. PlayerSnapshot, position restore và state persistence.
-5. Tái tạo các cài đặt media/gesture và luồng điều khiển cho thiết bị ô tô.
-6. Kiểm thử thật trên điện thoại và màn hình xe; điều chỉnh WebView, touch, key/rotary và fullscreen.
+- Chưa xác minh toàn bộ mapping gesture mặc định của APK gốc; mapping của app mới do người dùng tự cấu hình và mặc định không gán để tránh xung đột thao tác trang.
+- Player bridge điều khiển thẻ HTML media và một số hook YouTube công khai/DOM. Đây không phải API ổn định được YouTube cam kết; cập nhật trang có thể làm thay đổi hành vi. Cần kiểm thử video ngắn, live, playlist, quảng cáo, fullscreen, pause/resume và quality.
+- Phát nền dựa trên WebView tiếp tục chạy trong Activity khi task ở nền, cộng với MediaSession/foreground service/audio focus. Nếu Android hoặc WebView dừng renderer/process, service hiện chưa thể tự tái tạo phiên phát như một native streaming engine.
+- Chưa tái tạo Android Auto projection service/UI chuyên biệt từ APK mẫu. MediaSession có thể được hệ thống xe nhận diện tùy head unit, nhưng điều đó không đồng nghĩa app đã có Android Auto media-browsing/projection hoàn chỉnh.
+- Chưa kiểm thử trên điện thoại thật, head unit hoặc AAOS thật; chưa xác nhận build mới cho đến khi CI hoàn tất.
 
 ## Ghi chú nền tảng
 

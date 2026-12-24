@@ -7,6 +7,9 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.view.KeyEvent;
@@ -44,6 +47,9 @@ public final class PlaybackService extends Service {
     private long durationMs;
     private boolean playing;
     private boolean foreground;
+    private AudioManager audioManager;
+    private AudioFocusRequest audioFocusRequest;
+    private boolean audioFocusHeld;
 
     public static void update(Context context, PlayerSnapshot snapshot) {
         Intent intent = new Intent(context, PlaybackService.class).setAction(ACTION_UPDATE)
@@ -69,6 +75,15 @@ public final class PlaybackService extends Service {
     public void onCreate() {
         super.onCreate();
         createNotificationChannel();
+        audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
+        audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                        .build())
+                .setOnAudioFocusChangeListener(this::onAudioFocusChanged)
+                .setWillPauseWhenDucked(true)
+                .build();
         session = new MediaSessionCompat(this, "YTCarPersonal");
         session.setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS
                 | MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
@@ -136,6 +151,8 @@ public final class PlaybackService extends Service {
                 durationMs = intent.getLongExtra("duration", 0L);
                 playing = intent.getBooleanExtra("playing", false);
             }
+            if (playing) requestAudioFocus();
+            else abandonAudioFocus();
             publishState();
             if (!foreground) {
                 startForeground(NOTIFICATION_ID, buildNotification());
@@ -154,6 +171,26 @@ public final class PlaybackService extends Service {
             sendBroadcast(command);
         }
         return START_STICKY;
+    }
+
+    private void onAudioFocusChanged(int focusChange) {
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS
+                || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+            dispatch(ACTION_PAUSE);
+        }
+    }
+
+    private void requestAudioFocus() {
+        if (audioManager == null || audioFocusRequest == null || audioFocusHeld) return;
+        audioFocusHeld = audioManager.requestAudioFocus(audioFocusRequest)
+                == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+    }
+
+    private void abandonAudioFocus() {
+        if (audioManager == null || audioFocusRequest == null || !audioFocusHeld) return;
+        audioManager.abandonAudioFocusRequest(audioFocusRequest);
+        audioFocusHeld = false;
     }
 
     private void routeButton(String button) {
@@ -258,6 +295,7 @@ public final class PlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        abandonAudioFocus();
         if (session != null) {
             session.setActive(false);
             session.release();
