@@ -8,7 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-import android.os.IBinder;
+import android.os.IBinder;\nimport android.view.KeyEvent;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -74,17 +74,36 @@ public final class PlaybackService extends Service {
         session.setMediaButtonReceiver(MediaButtonReceiver.buildMediaButtonPendingIntent(
                 this, PlaybackStateCompat.ACTION_PLAY_PAUSE));
         session.setCallback(new MediaSessionCompat.Callback() {
-            @Override public void onPlay() { dispatch(ACTION_PLAY); }
-            @Override public void onPause() { dispatch(ACTION_PAUSE); }
-            @Override public void onSkipToNext() { dispatch(ACTION_NEXT); }
-            @Override public void onSkipToPrevious() { dispatch(ACTION_PREVIOUS); }
+            @Override public void onPlay() { routeButton("play"); }
+            @Override public void onPause() { routeButton("pause"); }
+            @Override public void onSkipToNext() { routeButton("next"); }
+            @Override public void onSkipToPrevious() { routeButton("previous"); }
+            @Override public void onFastForward() { routeButton("fast_forward"); }
+            @Override public void onRewind() { routeButton("rewind"); }
             @Override public void onSeekTo(long pos) {
-                Intent i = new Intent(BROADCAST_COMMAND).setPackage(getPackageName())
-                        .putExtra(EXTRA_COMMAND, ACTION_SEEK)
-                        .putExtra("position", pos);
-                sendBroadcast(i);
+                sendCommand(ACTION_SEEK, pos);
             }
             @Override public void onStop() { dispatch(ACTION_STOP); }
+
+            @Override
+            public boolean onMediaButtonEvent(Intent mediaButtonIntent) {
+                KeyEvent event = mediaButtonIntent == null ? null
+                        : mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                if (event == null || event.getAction() != KeyEvent.ACTION_DOWN) return true;
+                switch (event.getKeyCode()) {
+                    case KeyEvent.KEYCODE_MEDIA_PLAY -> routeButton("play");
+                    case KeyEvent.KEYCODE_MEDIA_PAUSE -> routeButton("pause");
+                    case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                            KeyEvent.KEYCODE_HEADSETHOOK -> routeButton("play_pause");
+                    case KeyEvent.KEYCODE_MEDIA_NEXT -> routeButton("next");
+                    case KeyEvent.KEYCODE_MEDIA_PREVIOUS -> routeButton("previous");
+                    case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> routeButton("fast_forward");
+                    case KeyEvent.KEYCODE_MEDIA_REWIND -> routeButton("rewind");
+                    case KeyEvent.KEYCODE_MEDIA_STOP -> dispatch(ACTION_STOP);
+                    default -> { return super.onMediaButtonEvent(mediaButtonIntent); }
+                }
+                return true;
+            }
         });
         session.setActive(true);
     }
@@ -136,6 +155,29 @@ public final class PlaybackService extends Service {
         return START_STICKY;
     }
 
+    private void routeButton(String button) {
+        String mapped = getSharedPreferences(MediaButtonSettingsActivity.PREFS, MODE_PRIVATE)
+                .getString(button, MediaButtonSettingsActivity.defaultAction(button));
+        if (mapped == null || "none".equals(mapped)) return;
+        switch (mapped) {
+            case "play" -> dispatch(ACTION_PLAY);
+            case "pause" -> dispatch(ACTION_PAUSE);
+            case "toggle" -> dispatch(ACTION_TOGGLE);
+            case "next" -> dispatch(ACTION_NEXT);
+            case "previous" -> dispatch(ACTION_PREVIOUS);
+            case "seek_forward" -> sendCommand(ACTION_SEEK, Math.min(
+                    durationMs > 0 ? durationMs : positionMs + 10000L, positionMs + 10000L));
+            case "seek_backward" -> sendCommand(ACTION_SEEK, Math.max(0L, positionMs - 10000L));
+            default -> { }
+        }
+    }
+
+    private void sendCommand(String action, long position) {
+        Intent i = new Intent(BROADCAST_COMMAND).setPackage(getPackageName())
+                .putExtra(EXTRA_COMMAND, action).putExtra("position", position);
+        sendBroadcast(i);
+    }
+
     private void dispatch(String action) {
         sendBroadcast(new Intent(BROADCAST_COMMAND).setPackage(getPackageName())
                 .putExtra(EXTRA_COMMAND, action));
@@ -152,6 +194,7 @@ public final class PlaybackService extends Service {
         long actions = PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PAUSE
                 | PlaybackStateCompat.ACTION_PLAY_PAUSE | PlaybackStateCompat.ACTION_SEEK_TO
                 | PlaybackStateCompat.ACTION_SKIP_TO_NEXT | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+                | PlaybackStateCompat.ACTION_FAST_FORWARD | PlaybackStateCompat.ACTION_REWIND
                 | PlaybackStateCompat.ACTION_STOP;
         PlaybackStateCompat state = new PlaybackStateCompat.Builder()
                 .setActions(actions)
