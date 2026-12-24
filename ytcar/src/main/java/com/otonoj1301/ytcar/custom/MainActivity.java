@@ -159,6 +159,10 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
                     switchTab(TAB_YOUTUBE);
                     return;
                 }
+                if (activeSnapshot != null && activeSnapshot.playing) {
+                    moveTaskToBack(true);
+                    return;
+                }
                 setEnabled(false);
                 getOnBackPressedDispatcher().onBackPressed();
             }
@@ -181,6 +185,10 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
                     case PlaybackService.ACTION_PREVIOUS -> controller.previous();
                     case PlaybackService.ACTION_SEEK ->
                             controller.seekTo(intent.getLongExtra("position", 0L));
+                    case PlaybackService.ACTION_STOP -> {
+                        controller.pause();
+                        PlaybackService.stop(MainActivity.this);
+                    }
                     default -> { }
                 }
             }
