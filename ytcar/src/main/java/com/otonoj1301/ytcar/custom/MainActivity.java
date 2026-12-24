@@ -438,6 +438,10 @@ public final class MainActivity extends AppCompatActivity implements MediaBridge
             startActivity(new Intent(this, GestureSettingsActivity.class));
             return true;
         });
+        menu.getMenu().add("Media button settings").setOnMenuItemClickListener(item -> {
+            startActivity(new Intent(this, MediaButtonSettingsActivity.class));
+            return true;
+        });
         menu.getMenu().add("Bookmarks").setOnMenuItemClickListener(item -> {
             showBookmarks();
             return true;
