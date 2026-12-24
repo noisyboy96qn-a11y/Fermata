@@ -1,0 +1,7 @@
+android {
+    namespace = "me.aap.fermata.webengine"
+}
+
+dependencies {
+    implementation libs.androidxWebkit
+}
