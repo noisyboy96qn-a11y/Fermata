@@ -8,7 +8,7 @@ import org.json.JSONObject;
 public final class WebMediaController {
     private final WebView webView;
     private final int tabIndex;
-    private final MediaBridge.Listener listener;
+    private final MediaBridge.Listener listener;\n    private final MediaBridge bridge;
 
     public WebMediaController(WebView webView, int tabIndex, MediaBridge.Listener listener) {
         this.webView = webView;
