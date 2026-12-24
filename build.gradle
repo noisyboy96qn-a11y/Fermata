@@ -69,7 +69,7 @@ subprojects {
         // This package contains only assets. Do not add the shared player dependencies.
         return
     }
-    if ('fermata'.equals(name)) {
+    if (name == 'fermata' || name == 'ytcar') {
         apply plugin: 'com.android.application'
     } else if (gradle.ext.modules.contains(':' + name)) {
         isDynFeature = true
