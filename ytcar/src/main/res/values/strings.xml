@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">YouTube Car Personal</string>
+    <string name="nav_youtube">YouTube</string>
+    <string name="nav_tv360">TV360</string>
+    <string name="nav_vtvgo">VTVgo</string>
+    <string name="nav_bookmarks">Bookmarks</string>
+    <string name="nav_voice">Voice</string>
+    <string name="nav_settings">Settings</string>
+    <string name="map_panel_title">Navigation</string>
+    <string name="map_panel_message">The Waze side-panel integration is planned for the automotive layer.</string>
+    <string name="open_waze">Open Waze</string>
+</resources>
